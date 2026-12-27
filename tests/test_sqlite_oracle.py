@@ -408,6 +408,29 @@ class TestSqliteScorecardOracle(unittest.TestCase):
         self.assertEqual(run_db(ddl_empty, q_count_distinct), [(0,)])
         self.assertEqual(run_db(ddl_empty, q_subquery_count), [(0,)])
 
+    def test_is_distinct_from_vs_neq_and_eq(self) -> None:
+        ddl_null = [
+            "CREATE TABLE t (a INT, b INT);",
+            "INSERT INTO t VALUES (1, 1), (1, NULL), (NULL, NULL);",
+        ]
+        self.assertEqual(run_db(ddl_null, "SELECT a, b FROM t WHERE a IS NOT b"), [(1, None)])
+        self.assertEqual(run_db(ddl_null, "SELECT a, b FROM t WHERE a <> b"), [])
+        self.assertEqual(run_db(ddl_null, "SELECT a, b FROM t WHERE a IS b"), [(1, 1), (None, None)])
+        self.assertEqual(run_db(ddl_null, "SELECT a, b FROM t WHERE a = b"), [(1, 1)])
+
+        ddl_nn = [
+            "CREATE TABLE t (a INT NOT NULL, b INT NOT NULL);",
+            "INSERT INTO t VALUES (1, 1), (1, 2);",
+        ]
+        self.assertEqual(
+            run_db(ddl_nn, "SELECT a, b FROM t WHERE a IS NOT b"),
+            run_db(ddl_nn, "SELECT a, b FROM t WHERE a <> b"),
+        )
+        self.assertEqual(
+            run_db(ddl_nn, "SELECT a, b FROM t WHERE a IS b"),
+            run_db(ddl_nn, "SELECT a, b FROM t WHERE a = b"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
