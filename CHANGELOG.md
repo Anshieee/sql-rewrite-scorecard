@@ -4,6 +4,16 @@ All notable changes to `sql-rewrite-scorecard` are documented in this file.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-27
+
+### Added
+- Rule 9 schema gate check for `COALESCE(x, 0) + y` vs `COALESCE(x + y, 0)` with outer-join and fail-closed coverage, contributed by Srujansa (#86).
+- Rule 13 schema gate check for `MIN(x)` vs `ORDER BY x ASC LIMIT 1` when `x` can be `NULL` (allowing `NOT NULL`, `WHERE x IS NOT NULL`, and `NULLS LAST`), contributed by UtkarshSrivastav09 (#105).
+- Rule 1 allows `NOT IN (SELECT COUNT(*) FROM r)` when the outer column is `NOT NULL` or guarded, contributed by Jakmaroli (#98).
+- Rule 2 treats `COUNT(COALESCE(..., <non-null literal>))` (Anshieee, #95) and `COUNT(IFNULL(col, <non-null literal>))` (A2wkiller, #103) as non-null counts.
+- SQLAlchemy query-export example (`examples/sqlalchemy_export.py`), SQLite oracle test for `IS DISTINCT FROM` vs `<>` / `=` (#99), and PostgreSQL `GENERATED ALWAYS AS STORED` `NOT NULL` test coverage (#97), contributed by Anshieee (#97, #99, #101).
+- Reproducible cross-engine 3VL NULL, IEEE-754, and 100k-row benchmark suite across SQLite, DuckDB, Polars, DataFusion, and SQLGlot.
+
 ## [1.5.0] - 2026-12-27
 
 ### Added

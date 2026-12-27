@@ -76,6 +76,14 @@ python schema_gate.py --schema django_out/schema.sql --sql-file django_out/queri
 
 All three queries are blocked: `exclude(id__in=Order.objects.values("customer"))` and `exclude(id__in=Order.objects.filter(customer__isnull=False).values("customer"))` are blocked by `rule01` because `customer_id` is nullable in the DDL (the gate does not read `IS NOT NULL` filters yet), and `aggregate(Count("coupon_code"))` is blocked by `rule02` because `coupon_code` is nullable.
 
+### With SQLAlchemy
+
+[`examples/sqlalchemy_queries.py`](https://github.com/zuhalsicim/sql-rewrite-scorecard/blob/main/examples/sqlalchemy_queries.py) passes safe and blocked queries (`NOT IN`, `COUNT(col)`, `LEFT OUTER JOIN` with a `WHERE` filter on the nullable right side) directly into `scan_sql_text`. It uses SQLAlchemy Core compilation when installed and falls back to the equivalent SQL strings with zero extra required packages:
+
+```sh
+python examples/sqlalchemy_queries.py
+```
+
 ## What You Can Use It For
 
 - **CI gates on hand-written and ORM-emitted SQL:** Block pull requests where `NOT IN (SELECT ...)`, `COUNT(col)`, or tautology predicates target nullable or outer-join null-extended columns, even when base DDL columns declare `NOT NULL`.
