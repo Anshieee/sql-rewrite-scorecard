@@ -40,6 +40,21 @@ from sql_rewrite_scorecard.tokens import (
 )
 
 
+def _has_nonnull_coalesce_arg(
+    tokens: list[Token],
+    node: JoinNode,
+    tables: dict[str, str],
+    columns: dict[str, dict[str, str]],
+) -> bool:
+    if len(tokens) < 3 or not is_word(tokens, 0, "COALESCE") or not is_punct(tokens, 1, "("):
+        return False
+    close_idx = find_matching_paren(tokens, 1)
+    if close_idx != len(tokens) - 1:
+        return False
+    args = split_top_level_commas(tokens[2:close_idx])
+    return any(is_nonnull_literal(unwrap_parens(arg), node, tables, columns) for arg in args if arg)
+
+
 def check_rule02_count(
     conn: sqlite3.Connection,
     branch_tokens: list[Token],
@@ -74,7 +89,11 @@ def check_rule02_count(
             if not arg_tokens or arg_tokens == [("OTHER", "*")]:
                 continue
             unwrapped_arg = unwrap_parens(arg_tokens)
-            if not unwrapped_arg or is_nonnull_literal(unwrapped_arg, node, tables, columns):
+            if (
+                not unwrapped_arg
+                or is_nonnull_literal(unwrapped_arg, node, tables, columns)
+                or _has_nonnull_coalesce_arg(unwrapped_arg, node, tables, columns)
+            ):
                 continue
             if is_null_literal(unwrapped_arg):
                 findings.append(
