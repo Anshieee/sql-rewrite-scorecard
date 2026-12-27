@@ -40,6 +40,7 @@ from sql_rewrite_scorecard.rewrite_rules import (
     rule01_theorem,
 )
 from sql_rewrite_scorecard.tokens import (
+    extract_case_when_predicates,
     extract_clause_slices,
     find_matching_paren,
     is_punct,
@@ -124,7 +125,10 @@ def _scan_block_extra_rules(
         if "rule07" in active_rules:
             findings.extend(check_rule07_not_in_null_list(conn, branch_unwrapped, node, tables, columns, **ctx))
         if "rule10" in active_rules:
-            for clause in where_clauses:
+            self_equality_clauses = list(where_clauses)
+            self_equality_clauses.extend(extract_clause_slices(branch_unwrapped, frozenset({"HAVING"})))
+            self_equality_clauses.extend(extract_case_when_predicates(branch_unwrapped))
+            for clause in self_equality_clauses:
                 findings.extend(check_rule10_self_equality(conn, clause, scope, tables, columns, **ctx))
         if "rule12" in active_rules:
             findings.extend(check_rule12_avg(conn, branch_unwrapped, node, tables, columns, **ctx))

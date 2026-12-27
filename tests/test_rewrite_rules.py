@@ -497,7 +497,10 @@ class TestRewriteRules(unittest.TestCase):
             self.assertFalse(nested_r7[0].allowed)
             self.assertEqual(nested_r7[0].lean_theorem, "rule07_not_in_with_null_always_false")
 
-            self.assertEqual(scan_sql_text(conn, "SELECT COUNT(*) FROM m HAVING x = x"), [])
+            having_self = scan_sql_text(conn, "SELECT COUNT(*) FROM m HAVING x = x")
+            self.assertEqual(len(having_self), 1)
+            self.assertTrue(having_self[0].allowed)
+            self.assertEqual(having_self[0].display_expression(), "m.x = m.x")
             self.assertEqual(scan_sql_text(conn, "SELECT COUNT(*) FROM m HAVING x = 1 OR x <> 1"), [])
 
             r1_coll = scan_sql_text(conn, "SELECT a FROM t_bin WHERE a NOT IN (SELECT b FROM t_nc)", rules="rule01")
